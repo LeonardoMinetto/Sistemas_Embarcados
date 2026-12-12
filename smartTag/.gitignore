@@ -1,0 +1,24 @@
+# Node.js
+node_modules/
+
+# Credenciais
+.env
+.env.*
+!.env.example
+serviceAccountKey.json
+firebase-admin-key.json
+secrets.h
+
+# Zephyr / Build
+firmware/build/
+firmware/build_*/
+firmware/CMakeUserPresets.json
+
+# Cloudflare
+.wrangler/
+
+# Logs
+*.log
+
+# IDE
+.vscode/

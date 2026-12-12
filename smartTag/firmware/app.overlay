@@ -1,0 +1,95 @@
+/*
+ * DeviceTree Overlay — SmartTag (ESP32)
+ * Compatível com esp32_devkitc/esp32/procpu e doit_esp32_devkit_v1/esp32/procpu.
+ *
+ * Mapeamento de hardware preservado do firmware original:
+ *   - LED de status: GPIO 2 (&gpio0 2)
+ *   - MPU-6050 I2C0: SDA = GPIO 32 (&gpio1 0), SCL = GPIO 33 (&gpio1 1)
+ *     (inclui pinctrl alternativo i2c0_swapped para diagnóstico de inversão SDA/SCL)
+ *   - GPS NEO-M8N UART2: TX = GPIO 25, RX = GPIO 26, 9600 bps
+ *   - Wi-Fi STA: &wifi habilitado
+ *   - NVS Flash: &storage_partition (192 KB)
+ */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/i2c/i2c.h>
+#include <zephyr/dt-bindings/pinctrl/esp-pinctrl-common.h>
+#include <zephyr/dt-bindings/pinctrl/esp32-pinctrl.h>
+#include <zephyr/dt-bindings/pinctrl/esp32-gpio-sigmap.h>
+
+/ {
+	aliases {
+		led0 = &smarttag_led;
+	};
+
+	smarttag_leds {
+		compatible = "gpio-leds";
+
+		smarttag_led: led_gpio2 {
+			gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+			label = "SmartTag Status LED";
+		};
+	};
+};
+
+&pinctrl {
+	i2c0_smarttag_default: i2c0_smarttag_default {
+		group1 {
+			pinmux = <I2C0_SDA_GPIO32>,
+				 <I2C0_SCL_GPIO33>;
+			bias-pull-up;
+			drive-open-drain;
+			output-high;
+		};
+	};
+
+	i2c0_smarttag_swapped: i2c0_smarttag_swapped {
+		group1 {
+			pinmux = <I2C0_SDA_GPIO33>,
+				 <I2C0_SCL_GPIO32>;
+			bias-pull-up;
+			drive-open-drain;
+			output-high;
+		};
+	};
+
+	uart2_gps_default: uart2_gps_default {
+		group1 {
+			pinmux = <UART2_TX_GPIO25>;
+		};
+
+		group2 {
+			pinmux = <UART2_RX_GPIO26>;
+			bias-pull-up;
+		};
+	};
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&i2c0 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+	sda-gpios = <&gpio1 0 (GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
+	scl-gpios = <&gpio1 1 (GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
+	pinctrl-0 = <&i2c0_smarttag_default>;
+	pinctrl-1 = <&i2c0_smarttag_swapped>;
+	pinctrl-names = "default", "sleep";
+};
+
+&uart2 {
+	status = "okay";
+	current-speed = <9600>;
+	pinctrl-0 = <&uart2_gps_default>;
+	pinctrl-names = "default";
+};
+
+&wifi {
+	status = "okay";
+};

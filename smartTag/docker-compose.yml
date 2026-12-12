@@ -1,0 +1,47 @@
+
+services:
+
+  mosquitto:
+
+    image: eclipse-mosquitto:2
+
+    container_name: smarttag-mqtt
+
+    ports:
+      - "1883:1883"
+
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+    restart: unless-stopped
+
+
+  backend:
+
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: smarttag-backend
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      MQTT_BROKER_URL: mqtt://mosquitto:1883
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase_admin_key
+
+    secrets:
+      - firebase_admin_key
+
+    depends_on:
+      - mosquitto
+
+    restart: unless-stopped
+
+
+secrets:
+
+  firebase_admin_key:
+
+    file: ${SMARTTAG_FIREBASE_KEY_PATH:-${HOME}/.config/smarttag/firebase-admin-key.json}

@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Telemetria básica da tag de monitoramento de cargas." />
+    <meta name="theme-color" content="#07111f" />
+    <title>SmartTag</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%2307111f'/%3E%3Cpath d='M19 16h20l8 8v24H19z' fill='none' stroke='%232ed3c6' stroke-width='5' stroke-linejoin='round'/%3E%3Ccircle cx='38' cy='26' r='4' fill='%23c8f169'/%3E%3Cpath d='M26 38h14' stroke='%23f7fafc' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module" src="./smartTag.js"></script>
+    <script type="module" src="./map.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
+    <script type="module" src="./charts.js"></script>
+    <script type="module" src="./remoteConfig.js"></script>
+
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36">
+              <path d="M10 7h12l7 7v15H10z" />
+              <circle cx="22" cy="14" r="2.6" />
+              <path d="M15 22h9" />
+            </svg>
+          </span>
+          <strong>SmartTag</strong>
+        </div>
+        
+        <div class="topbar-actions">
+
+            <div class="connection" id="dashboardStatus" role="status">
+                Aguardando conexão
+            </div>
+
+            <button id="logoutButton" class="logout-button" type="button">
+                Sair
+            </button>
+
+        </div>
+      </header>
+
+      <section class="telemetry" aria-labelledby="telemetryTitle">
+        <div class="section-heading">
+          <div>
+            <p>Tag ST-042</p>
+            <h1 id="telemetryTitle">Telemetria da tag</h1>
+            <span>Última atualização: <time id="lastUpdate">--</time></span>
+          </div>
+
+          <button id="refreshButton" type="button" aria-label="Sincronizar dados da tag">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+              <path d="M20 4v7h-7" />
+            </svg>
+            <span id="refreshLabel">Sincronizar dados</span>
+          </button>
+        </div>
+
+        <div class="telemetry-grid">
+          <article class="metric-card">
+            <div class="metric-icon battery-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="7" width="16" height="10" rx="2" />
+                <path d="M21 10v4M6 10h8" />
+              </svg>
+            </div>
+            <div>
+              <span class="metric-label">Bateria</span>
+              <strong><span id="batteryValue">--</span><small>%</small></strong>
+            </div>
+            <div id="batteryProgress" class="progress" role="progressbar" aria-label="Nível da bateria" aria-valuemin="0" aria-valuemax="100">
+              <span id="batteryBar" style="width: 0%"></span>
+            </div>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-icon signal-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M5 12.5a10 10 0 0 1 14 0M8 16a6 6 0 0 1 8 0M11 19.5a2 2 0 0 1 2 0" />
+              </svg>
+            </div>
+            <div>
+              <span class="metric-label">Sinal</span>
+              <strong><span id="signalValue">--</span><small> dBm</small></strong>
+            </div>
+            <span class="quality" id="signalQuality">Sem dados</span>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-icon temperature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0Z" />
+                <path d="M12 11v6" />
+              </svg>
+            </div>
+            <div>
+              <span class="metric-label">Temperatura do evento exibido</span>
+              <strong><span id="temperatureValue">--</span><small> °C</small></strong>
+            </div>
+            <span class="quality" id="temperatureQuality">Sem dados</span>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-icon message-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 5h16v12H8l-4 3z" />
+                <path d="M8 9h8M8 13h5" />
+              </svg>
+            </div>
+            <div>
+              <span class="metric-label">Eventos exibidos</span>
+              <strong id="messageValue">--</strong>
+            </div>
+            <span class="quality">Últimos 20 registros</span>
+          </article>
+        </div>
+
+        <p class="simulation-note">Dados recebidos do Firebase. Registros de teste simulados via MQTT.</p>
+      </section>
+
+
+      <section class="remote-config-section">
+
+          <div class="remote-config-header">
+
+              <h2>Configuração da SmartTag</h2>
+
+              <p>Gerencie os parâmetros de monitoramento.</p>
+
+          </div>
+
+          <div class="config-summary">
+
+              <div class="config-card">
+
+                  <span>Limite solicitado</span>
+
+                  <strong id="desiredThreshold">--</strong>
+
+              </div>
+
+              <div class="config-card">
+
+                  <span>Limite confirmado pela tag</span>
+
+                  <strong id="reportedThreshold">--</strong>
+
+              </div>
+
+          </div>
+
+          <form id="remoteConfigForm">
+
+              <div class="config-field">
+
+                  <label for="cargoProfile">
+                      Perfil de mercadoria
+                  </label>
+
+                  <select id="cargoProfile" disabled>
+
+                      <option value="custom">
+                          Personalizado
+                      </option>
+
+                      <option value="electronics">
+                          Eletrônicos
+                      </option>
+
+                      <option value="medicine">
+                          Medicamentos
+                      </option>
+
+                      <option value="art">
+                          Obras de arte
+                      </option>
+
+                  </select>
+
+                  <small id="profileDescription">
+                      Defina manualmente o limite de impacto.
+                  </small>
+
+              </div>
+
+              <div class="config-field">
+
+                  <label for="impactThreshold">
+                      Novo limite de impacto (m/s²)
+                  </label>
+
+                  <input
+                      type="number"
+                      id="impactThreshold"
+                      min="10"
+                      max="100"
+                      step="0.1"
+                      placeholder="35"
+                      required
+                  >
+
+                  <small id="thresholdConversion">
+                      Equivalente em g: --
+                  </small>
+
+              </div>
+
+              <button
+                  type="submit"
+                  id="saveConfigButton"
+                  disabled
+              >
+                  Salvar configuração
+              </button>
+
+          </form>
+
+          <div class="config-status">
+
+              <p id="configStatus" role="status">
+                  Aguardando dados...
+              </p>
+
+              <p id="configFeedback" role="status"></p>
+
+              <small id="configLastUpdate">
+                  Última confirmação: --
+              </small>
+
+          </div>
+
+      </section>
+
+
+      <section class="history-filter-section">
+
+          <div class="history-filter-header">
+              <h2>Histórico de monitoramento</h2>
+
+              <p>Selecione o período que deseja analisar.</p>
+          </div>
+
+          <form id="historyFilterForm">
+
+              <div class="filter-field">
+
+                  <label for="startDate">Data inicial</label>
+
+                  <input type="date" id="startDate" required>
+
+              </div>
+
+              <div class="filter-field">
+
+                  <label for="endDate">Data final</label>
+
+                  <input type="date" id="endDate" required>
+
+              </div>
+
+              <div class="filter-actions">
+
+                  <button type="submit" id="applyFilter">
+                      Aplicar filtro
+                  </button>
+
+                  <button type="button" id="clearFilter">
+                      Limpar filtro
+                  </button>
+
+              </div>
+
+          </form>
+
+          <p id="filterStatus" role="status">
+              Exibindo registros recentes.
+          </p>
+
+      </section>
+
+
+      <section class="tracking-section">
+        <div class="tracking-header">
+          <div>
+            <h2>Rastreamento GPS</h2>
+            <p id="gpsStatus">Aguardando localização...</p>
+          </div>
+
+          <button id="centerMapButton" type="button">
+            Centralizar mapa
+          </button>
+        </div>
+
+        <div id="trackingMap"></div>
+
+        <div class="map-legend">
+
+            <span>
+                <i class="legend-marker legend-location"></i>
+                Última posição da consulta
+            </span>
+
+            <span>
+                <i class="legend-marker legend-route"></i>
+                Trajeto registrado
+            </span>
+
+            <span>
+                <i class="legend-marker legend-impact"></i>
+                Impacto detectado
+            </span>
+
+        </div>
+
+        <div class="gps-grid">
+          <div class="gps-card">
+            <span>Latitude</span>
+            <strong id="gpsLatitude">--</strong>
+          </div>
+          <div class="gps-card">
+            <span>Longitude</span>
+            <strong id="gpsLongitude">--</strong>
+          </div>
+          <div class="gps-card">
+            <span>Velocidade</span>
+            <strong id="gpsSpeed">--</strong>
+          </div>
+          <div class="gps-card">
+            <span>Altitude</span>
+            <strong id="gpsAltitude">--</strong>
+          </div>
+          <div class="gps-card">
+            <span>Satélites</span>
+            <strong id="gpsSatellites">--</strong>
+          </div>
+          <div class="gps-card">
+            <span>Horário da posição exibida</span>
+            <strong id="gpsLastUpdate">--</strong>
+          </div>
+          <div class="gps-card">
+            <span>Posições exibidas</span>
+            <strong id="gpsPositionCount">0</strong>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="analytics-section">
+
+          <div class="analytics-header">
+
+              <h2>Estatísticas de ocorrências</h2>
+
+              <p id="analyticsStatus">
+                  Aguardando dados...
+              </p>
+
+          </div>
+
+          <div class="analytics-summary">
+
+              <div class="analytics-card">
+                  <span>Impactos analisados</span>
+                  <strong id="analyticsCount">--</strong>
+              </div>
+
+              <div class="analytics-card">
+                  <span>Maior impacto</span>
+                  <strong id="analyticsMax">--</strong>
+              </div>
+
+              <div class="analytics-card">
+                  <span>Impacto médio</span>
+                  <strong id="analyticsAverage">--</strong>
+              </div>
+
+          </div>
+
+          <div class="chart-card">
+
+              <h3>Intensidade dos impactos</h3>
+
+              <p>Até 20 impactos da consulta</p>
+
+              <div class="chart-container">
+                  <canvas id="impactChart"></canvas>
+              </div>
+
+          </div>
+
+          <div class="chart-card">
+
+              <h3>Ocorrências por dia de recebimento</h3>
+
+              <p>Distribuição dos impactos analisados</p>
+
+              <div class="chart-container">
+                  <canvas id="frequencyChart"></canvas>
+              </div>
+
+          </div>
+
+      </section>
+
+
+      <section class="occurrences" aria-labelledby="occurrencesTitle">
+        <div class="occurrences-heading">
+          <div>
+            <p>Monitoramento</p>
+            <h2 id="occurrencesTitle">Ocorrências fora dos parâmetros</h2>
+            <span>Histórico de leituras que exigem atenção.</span>
+          </div>
+
+          <span class="occurrence-count" id="occurrenceCount">0 ocorrências</span>
+        </div>
+
+        <div class="instrument-grid" aria-label="Leituras dos instrumentos">
+          <article class="instrument-card">
+            <div class="instrument-card-heading">
+              <div class="metric-icon accelerometer-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="7" y="7" width="10" height="10" rx="2" />
+                  <path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 9v6M9 12h6" />
+                </svg>
+              </div>
+              <div>
+                <span>Acelerômetro</span>
+                <h3>Impactos do produto</h3>
+              </div>
+              <span class="instrument-status">Por evento</span>
+            </div>
+
+            <div class="instrument-values">
+              <div>
+                <span>Último impacto da consulta</span>
+                <strong><span id="impactValue">--</span><small> g</small></strong>
+                <span class="quality" id="impactQuality">Sem dados</span>
+              </div>
+              <div>
+                <span>Aceleração resultante</span>
+                <strong><span id="accelerationValue">--</span><small> m/s²</small></strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="instrument-card">
+            <div class="instrument-card-heading">
+              <div class="metric-icon gyroscope-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M4 12c0-3 3.6-5.5 8-5.5s8 2.5 8 5.5-3.6 5.5-8 5.5S4 15 4 12Z" />
+                  <path d="M12 4c3 0 5.5 3.6 5.5 8S15 20 12 20s-5.5-3.6-5.5-8S9 4 12 4Z" />
+                </svg>
+              </div>
+              <div>
+                <span>Giroscópio</span>
+                <h3>Orientação do produto</h3>
+              </div>
+              <span class="instrument-status">Não disponível</span>
+            </div>
+
+            <div class="instrument-values">
+              <div>
+                <span>Inclinação</span>
+                <strong><span id="orientationValue">--</span><small>°</small></strong>
+                <span class="quality" id="orientationQuality">Sem dados</span>
+              </div>
+              <div>
+                <span>Velocidade angular</span>
+                <strong><span id="angularVelocityValue">--</span><small> °/s</small></strong>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="parameter-summary" aria-label="Parâmetros de referência">
+          <div>
+            <span>Bateria</span>
+            <strong>mín. 20% (demonstração — não implementado)</strong>
+          </div>
+          <div>
+            <span>Sinal</span>
+            <strong>mín. −80 dBm (demonstração — não implementado)</strong>
+          </div>
+          <div>
+            <span>Temperatura</span>
+            <strong>18 a 28 °C (demonstração — não implementado)</strong>
+          </div>
+          <div>
+            <span>Impacto</span>
+            <strong>35 m/s² (firmware)</strong>
+          </div>
+          <div>
+            <span>Inclinação</span>
+            <strong>máx. 30° (demonstração — não implementado)</strong>
+          </div>
+        </div>
+
+        <ol class="occurrence-list" id="occurrenceList" aria-live="polite">
+          <li class="occurrence-empty">Nenhuma ocorrência registrada nesta sessão.</li>
+        </ol>
+      </section>
+    </main>
+  </body>
+</html>
