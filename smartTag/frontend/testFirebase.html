@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#07111f">
+
+    <title>SmartTag | Autenticação</title>
+
+    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./auth.css">
+
+    <script type="module" src="./auth.js"></script>
+</head>
+
+<body class="auth-page">
+
+    <header class="auth-header">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 36 36">
+                    <path d="M10 7h12l7 7v15H10z"/>
+                    <circle cx="22" cy="14" r="2.6"/>
+                    <path d="M15 22h9"/>
+                </svg>
+            </span>
+
+            <strong>SmartTag</strong>
+        </div>
+
+        <span>Portal de monitoramento</span>
+    </header>
+
+    <main class="auth-container">
+
+        <section class="auth-presentation">
+
+            <span class="auth-label">
+                MONITORAMENTO DE CARGAS
+            </span>
+
+            <h1>Acompanhe cada etapa do transporte.</h1>
+
+            <p>
+                Acesse os registros de localização, impactos
+                e configurações do seu dispositivo.
+            </p>
+
+            <ul class="auth-features">
+                <li>Rastreamento GPS</li>
+                <li>Monitoramento de impactos</li>
+                <li>Configuração remota</li>
+            </ul>
+
+        </section>
+
+        <section class="auth-card">
+
+            <h2>Acesse sua conta</h2>
+
+            <p>Entre para acessar o dashboard.</p>
+
+            <form id="loginForm">
+
+                <div class="auth-field">
+                    <label for="email">E-mail</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="usuario@email.com"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+
+                <div class="auth-field">
+                    <label for="password">Senha</label>
+
+                    <div class="password-field">
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Digite sua senha"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            id="togglePassword"
+                            aria-label="Mostrar senha"
+                        >
+                            Mostrar
+                        </button>
+                    </div>
+                </div>
+
+                <button
+                    type="submit"
+                    id="loginButton"
+                    class="auth-submit"
+                    disabled
+                >
+                    Entrar no dashboard
+                </button>
+
+                <p id="loginStatus" role="status">
+                    Verificando sessão...
+                </p>
+
+            </form>
+
+            <div class="auth-notice">
+                Acesso restrito a usuários autorizados.
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="auth-footer">
+        UTFPR · Engenharia de Computação · 2026
+    </footer>
+
+</body>
+</html>
