@@ -10,7 +10,7 @@ Projeto desenvolvido na disciplina de Internet das Coisas do curso de Engenharia
 
 O dashboard do SmartTag está disponível em:
 
-[https://smarttag.occamengenharia.workers.dev/](https://smarttag.occamengenharia.workers.dev/)
+[https://smarttag-a64.pages.dev/](https://smarttag-a64.pages.dev/)
 
 O acesso é restrito aos usuários autorizados pelo
 Firebase Authentication.
